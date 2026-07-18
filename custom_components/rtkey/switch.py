@@ -12,8 +12,9 @@ from . import DOMAIN, RTKeyCamerasApi
 
 async def async_setup_entry(hass, config_entry, async_add_entities):
     cameras_api = hass.data[config_entry.entry_id]["cameras_api"]
-    intercoms_info = await cameras_api.get_intercoms_info()
     entities = []
+
+    intercoms_info = await cameras_api.get_intercoms_info()
     for intercom_info in intercoms_info["data"]["devices"]:
         camera_id = intercom_info.get("camera_id")
         camera_info = (
@@ -24,6 +25,19 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
                 hass, config_entry, cameras_api, intercom_info, camera_info
             )
         )
+
+    barriers_info = await cameras_api.get_barriers_info()
+    for barrier_info in barriers_info["data"]["devices"]:
+        camera_id = barrier_info.get("camera_id")
+        camera_info = (
+            await cameras_api.get_camera_info(camera_id) if camera_id else None
+        )
+        entities.append(
+            RTKeySwitchEntity(
+                hass, config_entry, cameras_api, barrier_info, camera_info
+            )
+        )
+
     async_add_entities(entities)
 
 

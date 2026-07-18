@@ -64,6 +64,8 @@ class RTKeyCamerasApi:
         self.cached_camera_images = {}
         self.cached_intercoms_info = None
         self.cached_intercoms_info_timestamp = None
+        self.cached_barriers_info = None
+        self.cached_barriers_info_timestamp = None
         self.camera_image_locks = {}
         self.camera_image_tasks = {}
         self.camera_image_refresh_interval = config_entry.options[
@@ -232,3 +234,25 @@ class RTKeyCamerasApi:
                 )
             )
             _LOGGER.info(r)
+
+    async def get_barriers_info(self) -> dict:
+        async with self.lock:
+            if self.cached_barriers_info:
+                _LOGGER.info("Using cached barriers info")
+                return self.cached_barriers_info
+
+            r = await self.hass.async_add_executor_job(
+                functools.partial(
+                    requests.get,
+                    "https://household.key.rt.ru/api/v2/app/devices/barrier",
+                    headers={"Authorization": f"Bearer {self.token}"},
+                    allow_redirects=True,
+                )
+            )
+            _LOGGER.info(r)
+            _LOGGER.info(r.content)
+
+            self.cached_barriers_info = json.loads(r.content)
+            self.cached_barriers_info_timestamp = int(time.time())
+
+            return self.cached_barriers_info
